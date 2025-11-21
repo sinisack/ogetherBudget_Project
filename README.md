@@ -1,289 +1,158 @@
-# 프로젝트 환경 및 실행 가이드
+<a id="readme-top"></a>
 
-**실시간 협업 가계부 같이가계**
+# 같이가계
 
+![React](https://img.shields.io/badge/React_19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite_7-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot_3.5-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Java](https://img.shields.io/badge/Java_17-007396?style=flat-square&logo=openjdk&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![WebSocket](https://img.shields.io/badge/WebSocket_STOMP-010101?style=flat-square&logo=socketdotio&logoColor=white)
 
-# 1. 프로젝트 버전 정보
+예산과 수입·지출을 기록하고, 변경 사항이 WebSocket으로 열려 있는 화면에 바로 반영되는 실시간 협업 가계부 웹 서비스입니다.
 
-## 1-1. Backend
+[**라이브 데모 »**](https://wizlet-budget.vercel.app)
 
-* **Java**: 17
-* **Spring Boot**: 3.5.6
-* **Gradle** (Spring Boot Plugin 포함)
-* **Spring MVC (Web)**
-* **Spring Data JPA**
-* **Spring Security + JWT**
-* **WebSocket + STOMP**
-* **Hibernate Validator**
-* **Lombok**
+![같이가계 대시보드](docs/images/dashboard.jpg)
 
-## 1-2. Database
+## 목차
 
-* **MySQL**: 8.0.33
-  (본 문서에서는 **Aiven MySQL**을 통한 배포 방식 포함)
+- [프로젝트 소개](#프로젝트-소개)
+  - [기술 스택](#기술-스택)
+- [시작하기](#시작하기)
+  - [사전 요구사항](#사전-요구사항)
+  - [설치](#설치)
+- [사용법](#사용법)
+- [구조](#구조)
+- [배포](#배포)
+- [로드맵](#로드맵)
+- [팀](#팀)
+- [라이선스](#라이선스)
 
-## 1-3. Frontend
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
-* **Node.js**: 22.14.0
-* **React**: 19.1.1
-* **Vite**: 7.1.7
-* **ESLint**: 9.36.0
+## 프로젝트 소개
 
+월 예산을 정하고 수입·지출을 기록하면 대시보드와 달력, 연간 요약에서 흐름을 확인할 수 있습니다. 거래가 추가·수정·삭제되면 서버가 WebSocket(STOMP)으로 이벤트를 보내고, 접속 중인 화면이 새로고침 없이 갱신됩니다.
 
-# 2. application.properties 설정
+- **예산 관리**: 월 예산 설정, 사용 금액·남은 예산과 진행률 표시
+- **수입·지출 기록**: 거래 추가·수정·삭제, 날짜별 내역 표
+- **달력 뷰·연간 요약**: 월별 달력에서 일자별 내역 확인, 카테고리별 차트와 연간 합계
+- **실시간 동기화**: `/topic/transactions` 구독으로 거래 변경 즉시 반영
+- **인증**: 회원가입·로그인, JWT를 HttpOnly 쿠키로 주고받는 무상태 인증
+- **편의 기능**: CSV 내보내기·가져오기, 다크 모드
 
-> 📁 파일 경로: /src/main/resources/application.properties
-> 
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
-아래 설정들이 환경 변수 기반으로 포함되어야 합니다:
+### 기술 스택
 
-```
-# --- MySQL ---
-spring.datasource.url=${SPRING_DATASOURCE_URL}
-spring.datasource.username=${SPRING_DATASOURCE_USERNAME}
-spring.datasource.password=${SPRING_DATASOURCE_PASSWORD}
-spring.datasource.driver-class-name=${SPRING_DATASOURCE_DRIVER-CLASS-NAME}
+- **Frontend**: React 19, Vite 7, React Router 7, Axios, Recharts, SockJS·STOMP
+- **Backend**: Java 17, Spring Boot 3.5 (Web, Data JPA, Security, WebSocket, Validation, Actuator), JJWT, Lombok
+- **Database**: MySQL 8 (MySQL Connector/J)
+- **Deploy**: Vercel(프론트엔드), Render Docker(백엔드)
 
-```
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
+## 시작하기
 
-# 3. Aiven MySQL 설정
+### 사전 요구사항
 
-**Aiven**은 MySQL을 포함한 다양한 데이터베이스 서비스를 클라우드에서 쉽게 관리할 수 있게 해주는 플랫폼입니다. 아래는 **Aiven**에 MySQL을 배포하고, **Render** 애플리케이션과 연결하는 단계입니다.
+- Node.js 22
+- JDK 17
+- MySQL 8 (로컬 또는 클라우드)
 
-## 3.1 Aiven 계정 생성
+### 설치
 
-- https://aiven.io/에 방문하여 계정을 생성합니다.
+```bash
+git clone https://github.com/sinisack/ogetherBudget_Project.git
+cd ogetherBudget_Project
 
-## 3.2 MySQL 서비스 생성
-
-- Aiven 대시보드에 로그인한 후, **"Create new service"에서** **MySQL**을 선택합니다.
-- 필요한 옵션을 설정합니다.
-    - **Service Tier**: 원하는 서비스 계층을 선택합니다 (예: `Free`).
-    - **Cloud**: 데이터베이스를 배포할 지역을 선택합니다 (예: `North America`).
-    - **Service Basics**: 서비스 이름을 작성합니다 (예: `mysql-budget`).
-    - Create service를 클릭하면 서비스가 생성됩니다.
-
-## 3.3 Aiven MySQL 연결 정보 확인
-
-MySQL 서비스 생성 후 **Connection Information**에서 MySQL 데이터베이스에 연결할 정보를 확인할 수 있습니다.
-
-- **Service URI**: 데이터베이스에 연결하는 전체 URL
-- **Username**: 데이터베이스에 접근하기 위한 사용자 이름
-- **Password**: 사용자 이름에 대응하는 비밀번호
-- **Host**: 데이터베이스 서버의 호스트 주소
-- **Port**: 데이터베이스 서버에 연결하는 포트 번호
-- **Database Name**: 연결할 데이터베이스의 이름(기본적으로 defaultdb)
-
-잠시 창을 그대로 둔 상태에서 Render 배포로 넘어가겠습니다.
-
-
-# 4. Render 배포
-
-## 4.1 Render 계정 생성
-
-- https://render.com/ 사이트에 방문하여 계정을 만듭니다.
-- 이미 계정이 있다면 로그인합니다.
-
-## 4.2 새 웹 서비스 생성
-
-- Render 대시보드에 로그인 후, **"Create new Service"** 버튼을 클릭합니다.
-- **Web Service**를 선택하여 새 서비스를 만듭니다.
-
-## 4.3 GitHub 저장소 연결
-
-- **Repository** 항목에서 `GitHub`를 선택하여 배포할 프로젝트 저장소를 연결합니다.
-    
-    (예: `ogetherBudget_Project`)
-
-## 4.4 애플리케이션 설정
-
-- **Select a service type**: 서비스 타입을 설정합니다 (예: Web Service)
-- **Name**: 웹 서비스의 이름을 설정합니다 (예: `ogetherBudget_Project`)
-- **Language**: 서비스의 런타임 환경을 선택합니다 (예: `Docker`)
-- **Branch**: 브랜치 이름을 설정합니다 (예: `main`)
-- **Region**: 배포할 지역을 선택합니다 (예: `Oregon (US West)`)
-
-### Root Directory Optional
-
-Render는 기본적으로 레포지토리 최상단(/project)에서 실행하려고 합니다.
-
-예시 구조:
-
-```
-/project
- ├─ realtime-budget (backend)
- └─ client_front (frontend)
-```
-
-하지만 우리의 백엔드는 `/realtime-budget` 폴더 안에 있음으로 `"realtime-budget"`을 입력해 줘야 합니다.
-
-### Instance Type
-
-- **Instance Type**: 필요한 리소스를 선택합니다 (예: `Free`)
-
-### Environment Variables
-
-MySQL 데이터베이스와 연결하기 위해 **환경 변수 설정입니다.**
-
-- 위에 **Aiven MySQL 연결 정보를 확인해 Value에 실제 값을 넣어줍니다.**
-- Aiven URL은 `mysql://...`로 시작합니다.
-    
-    하지만 MySQL는 `jdbc:mysql://`로 시작하는 URL만 인식하므로,
-    
-    `jdbc:`를 붙이고 유저와 비밀번호는 URL에서 제거합니다.
-    
-
-### 예시 변환:
-
-```
-mysql://(사용자이름):(비밀번호)@(호스트주소):(포트)/(데이터베이스이름)?ssl-mode=REQUIRED
-
-→
-
-jdbc:mysql://호스트주소:포트번호/데이터베이스이름?ssl-mode=REQUIRED
-
-```
-
-### Environment Variable Key/Value 표
-
-| Key | Value |
-| --- | --- |
-| SPRING_DATASOURCE_URL | AIVEN-URL |
-| SPRING_DATASOURCE_USERNAME | AIVEN-USERNAME |
-| SPRING_DATASOURCE_PASSWORD | AIVEN-PASSWORD |
-| SPRING_DATASOURCE_DRIVER-CLASS-NAME | com.mysql.cj.jdbc.Driver |
-
-- **DRIVER-CLASS-NAME**: 기본적으로 `com.mysql.cj.jdbc.Driver`를 사용합니다.
-- **Advanced**는 건너뛰어도 됩니다.
-
-
-# 5. 배포 시작
-
-- 모든 설정을 완료한 후, **Deploy Web Service** 버튼을 클릭하면 Render가 애플리케이션을 빌드하고 배포를 시작합니다.
-- 배포가 완료되면, 서비스 URL을 제공받습니다.
-
-
-# 6. 로컬 개발 환경 설정
-
-## 6.1 패키지 설치
-
-아래 명령으로 프론트엔드 의존성을 설치합니다.
-
-```
+# 프론트엔드 의존성
+cd client_front
 npm install
 ```
 
-## 6.2 환경 변수 설정 (.env.development 자동 로드)
+백엔드는 아래 환경 변수를 읽습니다. 값은 저장소에 두지 않습니다.
 
-Vite는 `mode=development`일 때 최상위 디렉토리의 `.env.development` 파일을 자동으로 인식합니다.
+| 변수 | 설명 |
+|---|---|
+| `SPRING_DATASOURCE_URL` | `jdbc:mysql://{호스트}:{포트}/{DB 이름}` |
+| `SPRING_DATASOURCE_USERNAME` | DB 사용자 |
+| `SPRING_DATASOURCE_PASSWORD` | DB 비밀번호 |
+| `JWT_SECRET` | JWT 서명 키 (32바이트 이상 임의 문자열) |
+| `PORT` | 서버 포트 (기본 8080) |
 
-예시:
+프론트엔드는 `VITE_API_BASE_URL`로 백엔드 주소를 지정합니다. 개발 모드에서는 `vite.config.js`의 프록시가 API와 WebSocket 요청을 백엔드로 넘기므로 CORS 설정 없이 실행됩니다.
 
-```
-VITE_API_BASE_URL=http://localhost:8080
-```
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
-## 6.3 개발 서버 실행
+## 사용법
 
-```
+```bash
+# 백엔드 (realtime-budget)
+cd realtime-budget
+./gradlew bootRun
+
+# 프론트엔드 (client_front)
+cd client_front
 npm run dev
 ```
 
-- 이 단계에서는 빌드를 수행할 필요가 없습니다.
-- 개발 모드에서는 `vite.config.js`의 proxy 설정이 자동 적용됩니다.
-- 백엔드 API와 웹소켓도 프록시에 포함되므로 CORS 문제가 발생하지 않습니다.
+브라우저에서 `http://localhost:5173`에 접속해 회원가입 후 로그인합니다.
 
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| `POST` | `/api/auth/signup` · `/login` · `/logout` | 회원가입·로그인·로그아웃 |
+| `GET` | `/api/auth/me` | 로그인 사용자 확인 |
+| `GET` · `POST` | `/api/budget/current` · `/api/budget` | 이번 달 예산 조회·저장 |
+| `GET` · `POST` | `/api/transactions` | 거래 목록 조회·추가 |
+| `PUT` · `DELETE` | `/api/transactions/{id}` | 거래 수정·삭제 |
+| `WS` | `/ws` → `/topic/transactions` | 거래 변경 이벤트 구독 |
 
-# 7. 운영 빌드(로컬 테스트용)
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
-운영 환경과 동일한 결과물을 로컬에서 테스트하고 싶은 경우에만 사용합니다.
+## 구조
 
-## 7.1 빌드
+- `client_front/`: React·Vite 프론트엔드
+  - `src/pages/`: 대시보드, 연간 요약, 설정, 로그인·회원가입 화면
+  - `src/components/`: 예산 요약, 달력, 차트, 거래 입력·관리, CSV 관리
+- `realtime-budget/`: Spring Boot 백엔드
+  - `web/`: REST 컨트롤러와 WebSocket 이벤트 발행
+  - `service/` · `repo/` · `domain/` · `dto/`: 비즈니스 로직, JPA 저장소, 엔티티, 요청·응답 객체
+  - `security/` · `config/`: JWT 인증 필터, Spring Security·CORS·WebSocket 설정
+  - `Dockerfile`: 배포용 멀티 스테이지 이미지
 
-```
-npm run build
-```
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
-## 7.2 빌드 결과 미리보기
+## 배포
 
-```
-npm run preview
-```
+| 대상 | 플랫폼 | 설정 |
+|---|---|---|
+| 프론트엔드 | Vercel | Framework `Vite`, Root Directory `client_front`, 환경 변수 `VITE_API_BASE_URL` |
+| 백엔드 | Render (Docker) | Root Directory `realtime-budget`, 위 환경 변수 표의 값 등록, Health Check Path `/actuator/health` |
 
-- 운영 빌드가 실제로 어떻게 동작하는지 확인할 때만 사용하는 과정입니다.
-- Vercel은 배포 시 자체적으로 빌드를 수행하므로 배포 과정에서는 직접 빌드할 필요가 없습니다.
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
+## 로드맵
 
-# 8. Vercel 배포
+- [x] 회원가입·로그인 (JWT 쿠키 인증)
+- [x] 예산·거래 CRUD와 대시보드
+- [x] WebSocket 실시간 동기화
+- [x] 달력 뷰, 연간 요약, 카테고리 차트, 다크 모드
+- [x] CSV 내보내기·가져오기
+- [x] Vercel·Render 배포
 
-## 8.1 프로젝트 Import
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
-Vercel 메인 화면에서:
+## 팀
 
-1. **Add New… → Project** 선택
-2. 배포할 Git 저장소를 선택 후 Import를 클릭합니다.
-3. Framework Preset을 **Vite**로 설정
-4. Root Directory를 **client-front**로 지정
-5. Environment Variables에 아래와 같이 입력:
-- 입력되는 URL 값은 5번 단계 (배포 시작)에서 제공받은 URL을 입력합니다.
+| 역할 | GitHub |
+|---|---|
+| 프론트엔드 | [Ketose333](https://github.com/Ketose333) |
+| 백엔드 | [sinisack](https://github.com/sinisack) |
 
-```
-VITE_API_BASE_URL=https://your-backend.onrender.com
-```
+## 라이선스
 
-이후 Deploy 버튼을 클릭합니다.
+팀 포트폴리오 저장소이며 별도 오픈소스 라이선스는 지정되어 있지 않습니다.
 
-## 8.2 배포 진행
-
-"Deploy" 버튼을 클릭하면 자동으로 빌드와 배포가 진행되며, 완료 후 Vercel에서 기본 도메인이 생성됩니다. 
-
-이후 화면 하단의 버튼을 눌러 **Production Deployment** 목록으로 이동한 뒤,
-
-**Domains** 최상단에 표시된 도메인을 클릭하면 배포된 프론트엔드에 접속할 수 있습니다.
-
-
-# 9. 구조가 이렇게 설계된 이유
-
-## 9.1 Vite가 `.env.*` 파일을 분리하는 이유
-
-Vite는 빌드 시점에 모드별 환경 변수를 자동으로 로드합니다.
-
-| 모드 | 적용되는 파일 |
-| --- | --- |
-| development | `.env.development` |
-| production | `.env.production` |
-
-따라서:
-
-- 로컬 개발과 운영 서버의 API 주소를 자동으로 구분할 수 있고
-- `VITE_` prefix가 붙은 변수만 브라우저에 노출되도록 제한되어 보안적으로도 안전합니다.
-
-## 9.2 왜 vite.config.js에서 env를 불러와야 하는가?
-
-핵심 이유는 Proxy 설정을 개발 모드에서만 사용하기 위해서입니다.
-
-### 개발 환경
-
-- 프론트는 5173, 백엔드는 8080에서 실행되는 경우가 많음
-- 기본적으로 CORS 문제가 발생
-- 이를 해결하기 위해 **Vite Proxy 필요**
-- 따라서 개발 모드일 때만 proxy 설정이 적용되도록 분기합니다.
-
-### 운영 환경
-
-- 빌드된 정적 파일만 서비스되므로 proxy 불필요
-- 프론트엔드는 직접 백엔드 도메인을 호출하게 됨
-
-따라서 아래와 같이 분기하는 구조가 필요합니다:
-
-```jsx
-mode === 'development'
-  ? { server: { proxy: { ... }}}
-  : {};
-```
-
-정리하면,
-
-- 개발 모드 = Proxy 필요 (CORS 해결)
-- 운영 모드 = Proxy 불필요 (정적 배포 환경)
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
